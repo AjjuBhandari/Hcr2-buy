@@ -1,10 +1,10 @@
 package hcr2.freebuy;
 
-import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import de.robv.android.xposed.*;
+import de.robv.android.xposed.XC_MethodHook.MethodHookParam;
 import de.robv.android.xposed.callbacks.XC_LoadPackage;
 import java.lang.reflect.Constructor;
 import java.util.*;
@@ -14,6 +14,7 @@ public class Main implements IXposedHookLoadPackage {
     static final String PKG = "com.fingersoft.hcr2";
     static Object listener = null;
     static ClassLoader cl = null;
+    static final Map<String, Object> OWNED = new HashMap<>();
 
     @Override public void handleLoadPackage(XC_LoadPackage.LoadPackageParam l) {
         if (!PKG.equals(l.packageName)) return;
@@ -68,8 +69,7 @@ public class Main implements IXposedHookLoadPackage {
                     if (last == null) return;
                     try {
                         XposedHelpers.callMethod(last, "onQueryPurchasesResponse",
-                            okResult(), new ArrayList<Object>());
-                        p.setResult(null);
+                            okResult(), new ArrayList<Object>(OWNED.values()));
                     } catch (Throwable t) { Log.w(TAG, "query: " + t); }
                 }
             });
@@ -113,8 +113,7 @@ public class Main implements IXposedHookLoadPackage {
         for (Object a : args) {
             if (a == null) continue;
             try {
-                Object prods = XposedHelpers.callMethod(a, "getProductDetailsParamsList");
-                List<?> list = (List<?>) prods;
+                List<?> list = (List<?>) XposedHelpers.callMethod(a, "getProductDetailsParamsList");
                 Object pd = XposedHelpers.callMethod(list.get(0), "getProductDetails");
                 return (String) XposedHelpers.callMethod(pd, "getProductId");
             } catch (Throwable ignored) {}
@@ -129,9 +128,14 @@ public class Main implements IXposedHookLoadPackage {
                 "com.android.billingclient.api.Purchase", cl);
             Object purchase = null;
             for (Constructor<?> k : pc.getDeclaredConstructors()) {
-                if (k.getParameterCount() == 2) { k.setAccessible(true); purchase = k.newInstance(json(sku), sig()); break; }
+                if (k.getParameterCount() == 2) {
+                    k.setAccessible(true);
+                    purchase = k.newInstance(json(sku), sig());
+                    break;
+                }
             }
             if (purchase == null) { Log.w(TAG, "no ctor"); return; }
+            OWNED.put(sku, purchase);
             List<Object> one = new ArrayList<>();
             one.add(purchase);
             XposedHelpers.callMethod(listener, "onPurchasesUpdated", okResult(), one);
@@ -142,7 +146,8 @@ public class Main implements IXposedHookLoadPackage {
     static String json(String sku) {
         return "{\"orderId\":\"GPA.3390-0000-0000-00001\",\"packageName\":\"" + PKG +
             "\",\"productId\":\"" + sku + "\",\"purchaseTime\":" + System.currentTimeMillis() +
-            ",\"purchaseState\":0,\"purchaseToken\":\"" + UUID.randomUUID().toString().replace("-", "") +
+            ",\"purchaseState\":0,\"purchaseToken\":\"" +
+            UUID.randomUUID().toString().replace("-", "") +
             "\",\"quantity\":1,\"acknowledged\":true,\"autoRenewing\":false}";
     }
 
