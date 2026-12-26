@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-  <application android:label="FreeBuy">
+  <application android:label="FreeBuy" android:allowBackup="true">
     <meta-data android:name="xposedmodule" android:value="true"/>
     <meta-data android:name="xposeddescription" android:value="HCR2 free shop"/>
     <meta-data android:name="xposedminversion" android:value="93"/>
