@@ -19,7 +19,7 @@ public class Main implements IXposedHookLoadPackage {
         if (!PKG.equals(l.packageName)) return;
         cl = l.classLoader;
         try { Class.forName("com.android.billingclient.api.BillingClient", false, cl); }
-        catch (Throwable t) { return; }   // billing not in this build, bail quietly
+        catch (Throwable t) { return; }
 
         hookListener();
         hookLaunch();
@@ -95,14 +95,12 @@ public class Main implements IXposedHookLoadPackage {
         } catch (Throwable t) { Log.w(TAG, "consumeHook: " + t); }
     }
 
-    // ---------- helpers, all reflective so no compile-time deps on the billing lib ----------
-
     static Object okResult() {
         try {
             Class<?> br = XposedHelpers.findClass(
                 "com.android.billingclient.api.BillingResult", cl);
             Object builder = XposedHelpers.callStaticMethod(br, "newBuilder");
-            XposedHelpers.callMethod(builder, "setResponseCode", 0); // OK == 0
+            XposedHelpers.callMethod(builder, "setResponseCode", 0);
             return XposedHelpers.callMethod(builder, "build");
         } catch (Throwable t) { return null; }
     }
