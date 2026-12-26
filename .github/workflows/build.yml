@@ -1,19 +1,24 @@
 name: build
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
 jobs:
   apk:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - run: gradle assembleDebug --no-daemon --stacktrace
+        with: { gradle-version: '8.9' }
+      - name: keystore
+        run: echo "${{ secrets.KEYSTORE_B64 }}" | base64 -d > app/release.jks
+      - name: build
+        env:
+          KS_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: gradle assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          name: module
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: freebuy-module
+          path: app/build/outputs/apk/release/*.apk
