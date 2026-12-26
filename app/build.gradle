@@ -15,9 +15,9 @@ android {
     signingConfigs {
         release {
             storeFile file('release.jks')
-            storePassword System.getenv('KS_PASS')
+            storePassword 'freebuy123'
             keyAlias 'freebuy'
-            keyPassword System.getenv('KS_PASS')
+            keyPassword 'freebuy123'
         }
     }
 
